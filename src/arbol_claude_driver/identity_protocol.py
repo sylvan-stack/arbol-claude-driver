@@ -336,12 +336,12 @@ def validate(kind: str, value: Object) -> None:
     """Strict record field/type boundary. Operation-specific invariants are checked by its consumer."""
     schemas = {
         "control": "version phase session epoch",
-        "writer": "version invocation writer parent component epoch payloadSha256 boot pid startedAt phase contextSha256",
+        "writer": "version invocation writer parent component epoch payloadSha256 pid startedAt phase contextSha256",
         "handoff": "version handoff component invocation parent child epoch payloadSha256 phase nonce contextSha256 role entry acceptanceSha256",
-        "taint": "version component epoch boot reason invocation payloadSha256",
+        "taint": "version component epoch reason invocation payloadSha256",
         "maintenance": "version kind component session epoch phase gateSha256",
         "qualification": "version component acceptanceSha256",
-        "deployment": "version kind session registrySha256 gateSha256 callersSha256 oldBoot newBoot phase components checkpoint",
+        "deployment": "version kind session registrySha256 gateSha256 callersSha256 phase components checkpoint",
         "context": "version kind component session epoch gateSha256 payloadSha256 stateDirectory operation attempt receiptSha256 registry acceptanceSha256 generation",
         "operation": "version kind component session epoch gateSha256 payloadSha256 stateDirectory operation attempt receiptSha256 registry acceptanceSha256 generation phase sourceSha256 backupSha256",
         "result": "version kind component session epoch operation attempt payloadSha256 stateDirectorySha256 format generation status backupSha256",
@@ -365,11 +365,6 @@ def validate(kind: str, value: Object) -> None:
     for key in ("gateSha256", "registrySha256", "callersSha256", "receiptSha256", "acceptanceSha256", "stateDirectorySha256"):
         if key in value and not valid_hash(value[key]):
             refuse()
-    for key in ("boot", "oldBoot"):
-        if key in value and not canonical_uuid(value[key]):
-            refuse()
-    if "newBoot" in value and value["newBoot"] is not None and not canonical_uuid(value["newBoot"]):
-        refuse()
     if "session" in value and value["session"] is not None and not canonical_uuid(value["session"]):
         refuse()
     if kind == "control":
@@ -398,7 +393,7 @@ def validate(kind: str, value: Object) -> None:
     if kind == "result" and (type(value["format"]) is not int or value["format"] != 2 or value["status"] != "complete"):
         refuse()
     if kind == "deployment" and (value["kind"] != "driver-gate-deployment" or value["phase"] not in (
-            "staged", "closed-installed", "awaiting-boot", "boot-verified", "maintaining", "complete", "failed-closed")):
+            "staged", "closed-installed", "awaiting-termination", "terminated", "maintaining", "complete", "failed-closed")):
         refuse()
 
 

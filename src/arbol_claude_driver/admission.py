@@ -12,14 +12,13 @@ import re
 import socket
 import stat
 import struct
-import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .identity_protocol import (
     BUILD, COMPONENTS, DESCRIPTOR, LIMIT, Authority, Object, Payload, canonical,
-    canonical_uuid, decode, fields, identity_record, installed_registry, load_payload, physical, private_directory,
+    decode, fields, identity_record, installed_registry, load_payload, physical, private_directory,
     process_identity, registered_payload_root,
     publish, read, read_bytes, refuse, relative, sha256,
     token, valid_hash, valid_token, validate, verify_installed_registration,
@@ -50,21 +49,12 @@ def descriptor_number(value: object) -> int:
     return int(value)
 
 
-def boot_uuid() -> str:
-    result = subprocess.run(['/usr/sbin/sysctl', '-n', 'kern.bootsessionuuid'], check=True,
-                            capture_output=True, timeout=5, env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
-    value = result.stdout.decode('ascii', 'strict').strip().lower()
-    if not canonical_uuid(value):
-        refuse()
-    return value
-
-
 def _identity(value: object) -> Object:
     return identity_record(value)
 
 
 def normal_context(value: Object) -> None:
-    fields(value, 'version kind role registry registrySha256 component epoch boot invocation writer parent process handoff nonce payloadSha256 acceptanceSha256 entry')
+    fields(value, 'version kind role registry registrySha256 component epoch invocation writer parent process handoff nonce payloadSha256 acceptanceSha256 entry')
     if value['kind'] != 'driver-admission-context' or value['component'] != COMPONENT or value['role'] not in ('main', 'helper'):
         refuse()
     for key in ('epoch', 'invocation', 'writer', 'handoff', 'nonce'):
@@ -73,7 +63,7 @@ def normal_context(value: Object) -> None:
     for key in ('registrySha256', 'payloadSha256', 'acceptanceSha256'):
         if not valid_hash(value[key]):
             refuse()
-    if not canonical_uuid(value['boot']) or not isinstance(value['registry'], str):
+    if not isinstance(value['registry'], str):
         refuse()
     relative(value['entry'])
     _identity(value['process'])
@@ -263,7 +253,7 @@ class Admission:
             refuse()
         control = self.authority.read('control')
         allowed = ('normal',) if context['role'] == 'main' else ('normal', 'draining')
-        if control['epoch'] != context['epoch'] or control['phase'] not in allowed or boot_uuid() != context['boot']:
+        if control['epoch'] != context['epoch'] or control['phase'] not in allowed:
             refuse()
         deployment_path = self.authority.shared / 'deployment.json'
         if context['role'] == 'main' and deployment_path.exists():
@@ -279,7 +269,7 @@ class Admission:
         if process_identity(context['parent']['pid']) != parent_identity:
             refuse()
         parent = _writer(self.authority, context['invocation'], context['parent']['writer'])
-        if (parent['phase'] != 'active' or parent['epoch'] != context['epoch'] or parent['boot'] != context['boot']
+        if (parent['phase'] != 'active' or parent['epoch'] != context['epoch']
                 or parent['payloadSha256'] != self.payload.digest
                 or {key: parent[key] for key in ('pid', 'startedAt')} != parent_identity):
             refuse()
@@ -321,7 +311,7 @@ class Admission:
                     refuse()
                 writer = {'version': 1, 'invocation': context['invocation'], 'writer': context['writer'],
                           'parent': context['parent']['writer'], 'component': COMPONENT, 'epoch': context['epoch'],
-                          'payloadSha256': payload.digest, 'boot': context['boot'], **context['process'],
+                          'payloadSha256': payload.digest, **context['process'],
                           'phase': 'active', 'contextSha256': digest}
                 validate('writer', writer)
                 publish(path, writer)
@@ -436,8 +426,7 @@ class Admission:
             control = self.authority.read('control')
             current = _writer(self.authority, self.context['invocation'], self.context['writer'])
             if (control['epoch'] != self.context['epoch'] or control['phase'] not in ('normal', 'draining')
-                    or current['phase'] != 'active' or current['contextSha256'] != self.context_digest
-                    or boot_uuid() != self.context['boot']):
+                    or current['phase'] != 'active' or current['contextSha256'] != self.context_digest):
                 refuse()
             pending = {'version': 1, 'handoff': handoff, 'component': COMPONENT,
                        'invocation': self.context['invocation'], 'parent': self.context['writer'],
@@ -484,7 +473,7 @@ class HelperHandoff:
         try:
             context = {'version': 1, 'kind': 'driver-admission-context', 'role': 'helper',
                        'registry': str(parent.authority.registry), 'registrySha256': sha256(canonical(parent.authority.identity)),
-                       'component': COMPONENT, 'epoch': self.pending['epoch'], 'boot': parent.context['boot'],
+                       'component': COMPONENT, 'epoch': self.pending['epoch'],
                        'invocation': self.pending['invocation'], 'writer': self.pending['child'],
                        'parent': {'writer': parent.context['writer'], **process_identity(os.getpid())},
                        'process': process_identity(pid), 'handoff': self.pending['handoff'],
@@ -512,10 +501,10 @@ class HelperHandoff:
                 child = _writer(parent.authority, context['invocation'], context['writer'])
                 expected = {'version': 1, 'invocation': context['invocation'], 'writer': context['writer'],
                             'parent': parent.context['writer'], 'component': COMPONENT, 'epoch': context['epoch'],
-                            'payloadSha256': parent.payload.digest, 'boot': context['boot'], **context['process'],
+                            'payloadSha256': parent.payload.digest, **context['process'],
                             'phase': 'active', 'contextSha256': digest}
                 if (control['phase'] not in ('normal', 'draining') or control['epoch'] != context['epoch']
-                        or boot_uuid() != context['boot'] or own['phase'] != 'active'
+                        or own['phase'] != 'active'
                         or own['contextSha256'] != parent.context_digest or child != expected
                         or process_identity(pid) != context['process']):
                     refuse()
