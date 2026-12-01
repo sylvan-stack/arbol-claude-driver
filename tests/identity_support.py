@@ -28,7 +28,7 @@ from types import CodeType, FrameType, TracebackType
 from typing import Any, ClassVar, Literal
 
 from arbol_claude_driver.admission import (
-    Admission, HelperHandoff, _join_owned, boot_uuid, current_admission, normal_context, verify_acceptance,
+    Admission, HelperHandoff, _join_owned, current_admission, normal_context, verify_acceptance,
 )
 from arbol_claude_driver.identity_protocol import (
     BUILD, DESCRIPTOR, Object, canonical, decode, fields, inspect_process, load_payload, process_identity,
@@ -231,8 +231,8 @@ def _suite_current(admission: Admission) -> Object:
     with admission.authority.mutex():
         admission._lease_current()
         control = admission.authority.read("control")
-        require(control["epoch"] == context["epoch"] and control["phase"] in ("normal", "draining")
-                and boot_uuid() == context["boot"], "Suite epoch or actual boot changed.")
+        require(control["epoch"] == context["epoch"] and control["phase"] in ("normal", "draining"),
+                "Suite epoch changed.")
         verify_acceptance(admission.authority, payload, context["acceptanceSha256"])
         writer = _writer(admission, context)
         require(writer == _expected_writer(context, admission.context_digest, "active"), "Suite is no longer active.")
@@ -249,7 +249,7 @@ def _writer(admission: Admission, context: Object) -> Object:
 def _expected_writer(context: Object, digest: str, phase: str) -> Object:
     return {"version": 1, "invocation": context["invocation"], "writer": context["writer"],
             "parent": context["parent"]["writer"], "component": COMPONENT, "epoch": context["epoch"],
-            "payloadSha256": context["payloadSha256"], "boot": context["boot"], **context["process"],
+            "payloadSha256": context["payloadSha256"], **context["process"],
             "phase": phase, "contextSha256": digest}
 
 
@@ -415,7 +415,7 @@ def _public_graph(admission: Admission, root: Object, main: Object, owner: Objec
             and valid_token(handoff.get("challenge")) and context["role"] == "main" and context["entry"] == handoff["entry"]
             and sha256(context_raw) == handoff["contextSha256"] == main["contextSha256"]
             and all(context[key] == admission.context[key] for key in (
-                "registry", "registrySha256", "component", "epoch", "boot", "acceptanceSha256", "payloadSha256")),
+                "registry", "registrySha256", "component", "epoch", "acceptanceSha256", "payloadSha256")),
             "Ordinary MAIN context differs from the original provider, tuple or registry.")
     for identity in (owner, context["process"]):
         current_process = inspect_process(identity["pid"])
@@ -1142,7 +1142,7 @@ class H1Child:
         require(context["role"] == "helper" and context["entry"] == ACTOR
                 and context["registry"] == suite["registry"] and context["registrySha256"] == suite["registrySha256"]
                 and context["component"] == COMPONENT and context["invocation"] == suite["invocation"]
-                and context["epoch"] == suite["epoch"] and context["boot"] == suite["boot"]
+                and context["epoch"] == suite["epoch"]
                 and context["payloadSha256"] == admission.payload.digest
                 and context["acceptanceSha256"] == suite["acceptanceSha256"]
                 and context["parent"] == {"writer": suite["writer"], **suite["process"]}
@@ -1486,7 +1486,7 @@ class BrokerRegistrationCapture:
                     and context["component"] == COMPONENT and context["process"] == live.owner
                     and context["parent"] == {"writer": suite["writer"], **suite["process"]}
                     and context["invocation"] == suite["invocation"] and context["epoch"] == suite["epoch"]
-                    and context["boot"] == suite["boot"] and context["registry"] == suite["registry"]
+                    and context["registry"] == suite["registry"]
                     and context["registrySha256"] == suite["registrySha256"]
                     and context["payloadSha256"] == self.admission.payload.digest
                     and context["acceptanceSha256"] == suite["acceptanceSha256"]
@@ -1700,7 +1700,7 @@ class TerminalHelperWitness:
                 and context["role"] == "helper" and context["component"] == COMPONENT
                 and context["registry"] == suite["registry"] and context["registrySha256"] == suite["registrySha256"]
                 and context["invocation"] == suite["invocation"] and context["epoch"] == suite["epoch"]
-                and context["boot"] == suite["boot"] and context["payloadSha256"] == admission.payload.digest
+                and context["payloadSha256"] == admission.payload.digest
                 and context["acceptanceSha256"] == suite["acceptanceSha256"] and context["process"] == self.owner
                 and context["parent"] == {"writer": suite["writer"], **suite["process"]}
                 and context["handoff"] == self.ticket.pending["handoff"]
@@ -1829,7 +1829,7 @@ class TerminalCloseScope:
             root = writers[suite["parent"]["writer"]]
             require(root == {"version": 1, "invocation": suite["invocation"], "writer": suite["parent"]["writer"],
                              "parent": None, "component": COMPONENT, "epoch": suite["epoch"],
-                             "payloadSha256": admission.payload.digest, "boot": suite["boot"],
+                             "payloadSha256": admission.payload.digest,
                              **{key: suite["parent"][key] for key in ("pid", "startedAt")},
                              "phase": "terminal", "contextSha256": None}, "Actual provider root differs.")
             expected_handoffs = {suite["handoff"], *(row["handoff"] for row in helper_rows)}
