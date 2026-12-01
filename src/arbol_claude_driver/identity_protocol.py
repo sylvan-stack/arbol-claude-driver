@@ -752,14 +752,14 @@ def load_payload(root: Path, component: str, build: str) -> Payload:
 
 
 def installed_registry() -> Path:
-    return Path(getpwuid(os.getuid()).pw_dir) / "Builds/registries/arbol"
+    return Path(getpwuid(os.getuid()).pw_dir) / ".arbol/builds/arbol"  # ARC-5.16
 
 
 def registered_payload_root(registry: Path, component: str, build: str) -> Path:
     if component not in (*COMPONENTS, "arbol") or BUILD.fullmatch(build) is None:
         refuse()
     if registry == installed_registry():
-        registry = Path(getpwuid(os.getuid()).pw_dir) / ".local/lib/sylvan-stack/arbol/stable"
+        registry = Path(getpwuid(os.getuid()).pw_dir) / ".arbol/builds/arbol-stable"
     return registry / component / build / SUBTREE
 
 
