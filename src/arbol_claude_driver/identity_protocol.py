@@ -29,7 +29,7 @@ from pwd import getpwuid
 from typing import Any, NoReturn
 
 Object = dict[str, Any]
-COMPONENTS = tuple(f"arbol-{name}-driver" for name in ("claude", "codex", "mimo", "pi"))
+COMPONENTS = tuple(f"arbol-{name}-driver" for name in ("claude", "codex", "pi"))
 LIMIT = 4096
 MANIFEST_LIMIT = 32 * 1024 * 1024
 HEX = re.compile(r"[0-9a-f]{64}\Z", re.ASCII)
