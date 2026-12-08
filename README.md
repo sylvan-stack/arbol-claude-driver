@@ -111,6 +111,7 @@ Historical Build `1` passed 81 TypeScript tests, 38 shared scenarios and one Hai
 
 | Repository | Package | Version | Artifact corpus | Artifact repository |
 |---|---|---|---|---|
+| `arbol-antigravity-driver` | `@sylvan-stack/arbol-antigravity-driver` | 1.0.0 | `~/Artifacts/arbol-antigravity-driver` | `sylvan-stack/arbol-antigravity-driver-artifacts` |
 | `workspace-ledger` | `workspace-ledger` (planned) | 1.0.0 | `~/Artifacts/sylvan-stack/repos/workspace-ledger` | `sylvan-stack/workspace-ledger-artifacts` |
 
 ## Installation move and sign-in
