@@ -95,7 +95,9 @@ def package(candidate: str | None) -> Path:
             shutil.copy2(source_root / 'bin' / name, binary / name)
         executable = payload / ENTRY
         executable.write_text(
-            '#!/bin/sh\ndirectory=${0%/*}\n[ "$directory" != "$0" ] || directory=.\n'
+            '#!/bin/sh\n# ~/.arbol/bin/arbol-claude-driver is a link to this file in the Installed Build.\n'
+            'entry=$0\n[ ! -L "$entry" ] || entry=$(readlink "$entry")\n'
+            'directory=${entry%/*}\n[ "$directory" != "$entry" ] || directory=.\n'
             'directory=$(CDPATH= cd -P -- "$directory" && pwd -P) || exit 1\nroot=${directory%/*}\n'
             'exec "$root/runtime/python/bin/python3.14" -ISB "$root/bin/entry.py" "$@"\n', encoding='utf-8')
         executable.chmod(0o755)

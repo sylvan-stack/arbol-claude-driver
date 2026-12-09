@@ -45,7 +45,7 @@ The packaged unit gate no longer stands for the former complete Build qualificat
 
 ## Builds
 
-Since SYL-329 (29 October 2026) a Build runs the top tier only. Its `unit` check runs every case under `tests/top/` and fails when there is none. Its `contract` check runs no scenario, because the shared conformance scenarios are mid tier, and says so in the Build log. The `live` check, one real message through the installed vendor tool (BLD-0.5), is unchanged. The mid tier runs only when the owner asks for a mid-tier run.
+Since 9 December 2026 a Build runs no tests. `scripts/build` runs the static checks and packages a Candidate, and the checks described here run by hand against a Candidate in a testing task the owner asks for. From SYL-329 (29 October 2026) until that date a Build ran the top tier only. Its `unit` check runs every case under `tests/top/` and fails when there is none. Its `contract` check runs no scenario, because the shared conformance scenarios are mid tier, and says so in the Build log. The `live` check, one real message through the installed vendor tool (BLD-0.5), is unchanged. The mid tier runs only when the owner asks for a mid-tier run.
 
 ## Owner-controlled testing and archived examples — SYL-330
 

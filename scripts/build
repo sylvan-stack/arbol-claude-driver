@@ -1,0 +1,5 @@
+#!/bin/sh
+# Build a Candidate of this component and print its folder.
+set -eu
+source=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+exec uv run --project "$source" --locked --group dev python "$source/scripts/candidate.py" build
