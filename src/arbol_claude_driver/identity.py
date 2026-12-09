@@ -138,17 +138,15 @@ class IdentityState:
     closed: bool = False
 
     @classmethod
-    def open(cls, directory: Path, *, qualified: bool) -> IdentityState:
+    def open(cls, directory: Path) -> IdentityState:
         # Refuse legacy state before touching its directory. Recheck the
         # marker under the guard before reading the root identity.
         preflight = state_format(directory)
         if preflight == 1:
             raise Failure(
                 'invalid_input',
-                'This Build requires Driver state layout 2. Migrate the directory under exclusive maintenance.',
+                'This Build requires Driver state layout 2.',
             )
-        if not qualified:
-            raise Failure('internal', 'Identity state requires qualified normal admission.')
         ensure_directory(directory)
         guard = directory / 'identity.guard'
         flags = os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK

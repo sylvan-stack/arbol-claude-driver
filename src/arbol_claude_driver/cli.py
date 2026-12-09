@@ -7,12 +7,8 @@ import signal
 import sys
 import stat
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-if TYPE_CHECKING:
-    from .maintenance import Maintenance
-
-from .admission import Admission
 from .continuity import Runs
 from .core import Failure, build_identity, compact, fixed_wait, parse_arguments, read_settings, retired_route, safe_failure
 from .dev import live_check, probe
@@ -26,12 +22,12 @@ from .state import State
 from .subscriptions import Authentication, FAMILIES, Subscriptions, family_id
 
 
-def initialized_state(home: str, override: object, admission: Admission) -> State:
+def initialized_state(home: str, override: object) -> State:
     default = state_directory(home)
     state = State(str(override) if override is not None else default)
     if state.directory == Path(os.path.abspath(default)):
         ensure_directory(installation_root(home))
-    state.initialize(admission)
+    state.initialize()
     return state
 
 
@@ -54,9 +50,7 @@ async def input_stream() -> tuple[asyncio.StreamReader, asyncio.ReadTransport | 
     return reader, transport
 
 
-async def main(args: list[str], admission: Admission | None = None) -> int:
-    if admission is None or admission.closed:
-        raise Failure('internal', 'Driver admission is unavailable; use the qualified registered launcher.')
+async def main(args: list[str]) -> int:
     cancel = asyncio.Event()
     loop = asyncio.get_running_loop()
     for name in [signal.SIGINT, signal.SIGTERM]:
@@ -70,7 +64,7 @@ async def main(args: list[str], admission: Admission | None = None) -> int:
     try:
         command = parse_arguments(args)
         if command.name.startswith('state '):
-            raise Failure('invalid_input', 'State maintenance requires the exclusive registered driver-state route.')
+            raise Failure('unsupported', 'State maintenance is not available in this Driver.')
         if command.name in {'run', 'dev stand-in'}:
             reader, transport = await input_stream()
         if command.name == 'dev stand-in':
@@ -87,7 +81,7 @@ async def main(args: list[str], admission: Admission | None = None) -> int:
             expected = parse_expected(str(command.options['expect']) if 'expect' in command.options else None)
             home = os.environ.get('HOME', ACTUAL_HOME)
             file = installation_root(home) / 'arbol-claude-driver.json'
-            state = initialized_state(home, command.options.get('state-dir'), admission)
+            state = initialized_state(home, command.options.get('state-dir'))
             subscriptions = Subscriptions(state, {}, [], file)
             await output.json(await subscriptions.identity(identifier, expected))
             return 0
@@ -95,8 +89,8 @@ async def main(args: list[str], admission: Admission | None = None) -> int:
         home = os.environ.get('HOME', ACTUAL_HOME)
         file = installation_root(home) / 'arbol-claude-driver.json'
         settings, notices = read_settings(file)
-        state = initialized_state(home, command.options.get('state-dir'), admission)
-        identity = build_identity(payload=admission.payload)
+        state = initialized_state(home, command.options.get('state-dir'))
+        identity = build_identity()
         subscriptions = Subscriptions(state, settings, notices, file)
         authenticate = Authentication(subscriptions, dict(os.environ), cancel)
         if command.name == 'run' or command.name.startswith('runs ') or command.name in {'subscriptions create', 'subscriptions update', 'subscriptions sign-in', 'subscriptions sign-out', 'subscriptions remove', 'subscriptions import', 'subscriptions check', 'subscriptions usage'}:
@@ -181,9 +175,9 @@ async def main(args: list[str], admission: Admission | None = None) -> int:
             signal.signal(name, signal.SIG_IGN)
 
 
-def entry(admission: Admission | None = None) -> None:
+def entry() -> None:
     try:
-        status = asyncio.run(main(sys.argv[1:], admission))
+        status = asyncio.run(main(sys.argv[1:]))
     except Failure as error:
         sys.stdout.write(compact({'error': safe_failure(error)}) + '\n')
         sys.stdout.flush()
@@ -192,25 +186,7 @@ def entry(admission: Admission | None = None) -> None:
         status = 2
     finally:
         # asyncio.run has drained/cancelled all tasks, and final output and
-        # transport cleanup have completed. Close only our identity guards;
-        # the bootstrap retains component admission until this returns.
+        # transport cleanup have completed. Close our identity guards.
         State.close_all()
     raise SystemExit(status)
 
-
-def administrative_entry(admission: Maintenance) -> None:
-    from .identity_protocol import LIMIT, canonical
-    try:
-        result = asyncio.run(admission.execute())
-        admission.validate_result(result)
-        raw = canonical(result)
-        if len(raw) > LIMIT:
-            raise Failure('internal', 'Maintenance result exceeds its bound.')
-        sys.stdout.buffer.write(raw)
-        sys.stdout.buffer.flush()
-        status = 0
-    except Exception as error:
-        sys.stdout.write(compact({'error': safe_failure(error)}) + '\n')
-        sys.stdout.flush()
-        status = 1
-    raise SystemExit(status)
