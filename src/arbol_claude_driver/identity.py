@@ -1,7 +1,7 @@
 """Local format-two identity and lifetime guard, independent of credentials.
 
-A normal invocation owns its independently opened guard until final cleanup and
-output. Maintenance reuses this stable inode; no route unlinks a live guard.
+An invocation owns its independently opened guard until final cleanup and
+output. No route unlinks a live guard.
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def parse_expected(value: str | None) -> tuple[str, str] | None:
 
 
 def unsafe() -> Failure:
-    return Failure('internal', 'Driver identity state is unsafe or incomplete; preserve it for exclusive maintenance.')
+    return Failure('internal', 'Driver identity state is unsafe or incomplete.')
 
 
 def ensure_directory(path: Path) -> None:
@@ -198,7 +198,7 @@ class IdentityState:
                 return
             except BlockingIOError:
                 if time.monotonic() >= deadline:
-                    raise Failure('in_use', 'Driver state is held for maintenance.') from None
+                    raise Failure('in_use', 'Another invocation is still creating this Driver state.') from None
                 time.sleep(min(0.01, max(0, deadline - time.monotonic())))
 
     def check(self) -> None:
@@ -210,21 +210,13 @@ class IdentityState:
         if ((current.st_dev, current.st_ino) != (named.st_dev, named.st_ino)
                 or state_format(self.directory) != self.format):
             raise unsafe()
-        # Ordinary access never resumes or clears administrative journals.
-        for name in ('identity-upgrade.json', 'identity-maintenance.json'):
-            try:
-                (self.directory / name).lstat()
-            except FileNotFoundError:
-                continue
-            raise unsafe()
         if self.format == 2 and root_identity(self.directory) != self.generation:
             raise unsafe()
 
     def require_proof(self) -> str:
         self.check()
         if self.format == 1:
-            raise Failure('invalid_input', 'Subscription identity requires upgraded Driver state.',
-                          {'remedy': 'Upgrade Driver state under exclusive maintenance before using Subscription identity.'})
+            raise Failure('invalid_input', 'Subscription identity requires Driver state layout 2.')
         if self.generation is None:
             raise unsafe()
         return self.generation

@@ -16,7 +16,7 @@ uv run --no-sync python -m unittest discover -s tests -v
 arbol-claude-driver info
 ```
 
-The current producer runs through an accepted registered launcher, using its exact bundled interpreter with `-ISB`, immutable entry and declared import roots. Direct source/entry invocation without live admission refuses before settings/state access. There is no public Python library interface or unregistered Build-0 capability declaration. Static checks and packaging do not create a virtual environment or resolve runtime dependencies.
+The Driver is an ordinary command. `bin/arbol-claude-driver` in a Build starts `bin/entry.py` with the bundled interpreter and `-ISB`. There is no public Python library interface. Static checks and packaging do not create a virtual environment or resolve runtime dependencies.
 
 Earlier published offline unit checks covered validated request and error boundaries, the recorded Node 24 history and JSON fingerprints, UTF-16 path encoding, Keychain identity, native history, durable state, concurrent ownership, recovery protection, asynchronous transports and bounded cleanup, sign-in replacement, quoted helpers under spaced interpreter paths, protocol questions/usage, and failed development-check spending. The shared contract suite adds all 38 CLI scenarios, using this executable's Python stand-in:
 
@@ -24,7 +24,7 @@ Earlier published offline unit checks covered validated request and error bounda
 .venv/bin/python -I -B ../arbol/conformance/bin/arbol-conformance.py --driver ./bin/arbol-claude-driver
 ```
 
-Shared conformance and `arbol-builds` are external tools from the `arbol` repository. `arbol-builds`, its launchers and the conformance suite are typed Python (SYL-165, SYL-166) and need no Node.js. They are not required to execute the Driver. Offline tests use temporary state and homes, synthetic credentials, and loopback listeners; they submit no live inference request.
+Shared conformance and `arbol-builds` are external tools from the `arbol` repository. `arbol-builds` and the conformance suite are typed Python (SYL-165, SYL-166) and need no Node.js. They are not required to execute the Driver. Offline tests use temporary state and homes, synthetic credentials, and loopback listeners; they submit no live inference request.
 
 ## Commands and state
 
@@ -61,31 +61,24 @@ Stop controls, signals, control-input EOF and a broken output pipe initiate canc
 arbol-builds build arbol-claude-driver
 arbol-builds list arbol-claude-driver
 arbol-claude-driver info
-arbol-claude-driver -v 1 info
 ```
 
-The installed launcher selects the newest working Build compatible with layout 2. Numbered records and logs live under `~/.arbol/builds/arbol-claude-driver/`. ABR-38 owns the complete unit, contract and live gate for native-only authentication. The full-project type check still includes older test imports of the retired credential helpers. The archived development runner and shared conformance also contain older test-profile and login-flow cases. Review [TESTS.md](TESTS.md) for the gate scope.
+`arbol-builds promote` installs a Build and writes `~/.arbol/bin/arbol-claude-driver`, which starts that Build directly. Stable Builds live under `~/.arbol/builds/arbol-stable/arbol-claude-driver/`. The archived development runner and shared conformance also contain older test-profile and login-flow cases. Review [TESTS.md](TESTS.md) for the test scope.
 
-`scripts/package_build.py --candidate /absolute/empty/folder` creates committed static source/runtime inputs for review. It emits M and `driver-payload-inputs.json`, with no unregistered D, acceptance or runnable qualified entry. Registered M/D packaging requires an actual Build; full gates and runner admission wiring belong to ABR-38. `scripts/verify_build.py --candidate <folder> --arbol-repo <arbol-repo> --output <evidence.json>` rehearses relocation, default/named launchers, failed-check retention and withdrawal with synthetic registry checks and zero vendor prompts. These checks supplement the production descriptor's actual gates.
+`scripts/package_build.py --candidate /absolute/empty/folder` packages committed source and the pinned runtime into `driver-payload` for review. `scripts/verify_build.py --candidate <folder> --arbol-repo <arbol-repo> --output <evidence.json>` rehearses relocation, default/named launchers, failed-check retention and withdrawal with synthetic registry checks and zero vendor prompts.
 
-## Subscription lifetime and explicit maintenance
+## Subscription lifetime
 
-A qualified normal launch advertises `capabilities.subscriptionIdentity: 1`. Capture or compare only the exact canonical local selector:
+`info` advertises `capabilities.subscriptionIdentity: 1`. Capture or compare only the exact canonical local selector:
 
 ```sh
 arbol-claude-driver subscriptions identity anthropic --state-dir /absolute/driver-state
 arbol-claude-driver subscriptions identity anthropic --expect '<generation>.<witness>' --state-dir /absolute/driver-state
 ```
 
-The bounded account-free result is `{version:1,driver:"claude",subscription,generation,witness}`. Each token canonically encodes 32 random bytes. Labels and auth revisions are not proof. Rename and native status refresh retain proof. Permitted removal/recreation changes it. `--expect` compares both tokens under the same short lock. Mismatch returns `in_use` with explicit reselection/rebind; unknown selectors return `not_found`, malformed/unsafe/pending metadata refuses, and newer format returns `state_newer`. Ordinary list remains local and materializes no witness. Existing format1 is never auto-upgraded and returns `Upgrade Driver state under exclusive maintenance before using Subscription identity.`
+The bounded account-free result is `{version:1,driver:"claude",subscription,generation,witness}`. Each token canonically encodes 32 random bytes. Labels and auth revisions are not proof. Rename and native status refresh retain proof. Permitted removal/recreation changes it. `--expect` compares both tokens under the same short lock. Mismatch returns `in_use` with explicit reselection/rebind; unknown selectors return `not_found`, malformed/unsafe/pending metadata refuses, and newer format returns `state_newer`. Ordinary list remains local and materializes no witness. Format-1 state is refused with `This Build requires Driver state layout 2.`
 
-Every normal main/helper holds independently opened component admission and the stable state identity guard through final effects/output. The immutable metadata broker receives acknowledged direct-parent admission; vendor shell and tool clients are notification-only and receive no component or maintenance authority. Lost helper custody remains closed for the shared provider's explicit recovery.
-
-Offline operations are exactly `state upgrade --from-format 1`, `state identity-reset`, `state restore --source <entry-directory>` and `state identity-recover --subscription <id> --retire`. Each requires common absolute state directory, `--confirm-quiescent`, exact `--maintenance` receipt and a fresh-empty `--backup`. Only `arbol-builds driver-state` may supply the live closed/drained exclusive context/fd; JSON receipts and confirmation flags alone grant no authority. The provider owns begin/drain/execute/result verification/finish and reopening. These commands do not use ordinary launch admission.
-
-Backups contain only declared format/root/sidecar/journal metadata, with explicit absence and immutable `before/manifest.json`; restore source names such an entry directory. Account records, native homes, credentials, chats, live guards and registry authority are excluded. Upgrade/reset/restore/recover retain the same attempt/generation on retry. Supported restore rotates root generation before normal admission; ambiguous removal can be conservatively retired without claiming native credential cleanup. Failed attempts stay preserved and closed. A byte-for-byte rollback of every authority is not detectable from those same files.
-
-A registered Build keeps its immutable complete `driver-payload` tree and M/D beneath mutable registry metadata. Compatibility paths resolve the existing gate command locations into the same inventoried bytes. Interpreter/source/helper/import roots are exact; caches cannot change the immutable tree. M/D declarations and static input artifacts supply no qualification. ABR-38 owns the complete five-repository gates, helper/race/crash/import observations, process-termination recovery and separately authorized native/profile/model evidence. No installed migration or runtime pass is claimed here.
+Every invocation and its metadata helper hold the state identity guard `identity.guard` through final effects and output. Vendor shell and tool clients are notification-only.
 
 ## Historical development checks and evidence
 

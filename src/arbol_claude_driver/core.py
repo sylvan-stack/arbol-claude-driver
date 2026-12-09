@@ -176,10 +176,6 @@ class Command:
 
 SCHEMAS: dict[str, tuple[list[str], list[str], list[str], int, int]] = {
     'info': ([], [], [], 0, 0),
-    'state upgrade': (['from-format', 'maintenance', 'backup'], ['confirm-quiescent'], [], 0, 0),
-    'state identity-reset': (['maintenance', 'backup'], ['confirm-quiescent'], [], 0, 0),
-    'state restore': (['source', 'maintenance', 'backup'], ['confirm-quiescent'], [], 0, 0),
-    'state identity-recover': (['subscription', 'maintenance', 'backup'], ['retire', 'confirm-quiescent'], [], 0, 0),
     'run': ('request subscription model effort service-tier system-prompt-file cwd tools chat-session run-id output'.split(), ['control'], ['add-dir', 'label'], 0, 1),
     'runs list': ([], [], [], 0, 0), 'runs stop': ([], [], [], 1, 1),
     'subscriptions families': ([], [], [], 0, 0), 'subscriptions list': ([], [], [], 0, 0),
@@ -237,7 +233,7 @@ def parse_arguments(args: list[str]) -> Command:
         elif not arg.startswith('-') or only:
             positionals.append(arg)
         elif not arg.startswith('--'):
-            raise Failure('invalid_input', 'Unknown Driver option. Build selection belongs to the arbol-builds launcher.')
+            raise Failure('invalid_input', 'Unknown Driver option.')
         else:
             key, equal, value = arg[2:].partition('=')
             if key in flags:

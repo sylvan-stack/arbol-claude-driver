@@ -8,7 +8,6 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from .admission import current_admission
 from .core import Env, Failure, Record, clean_environment, compact, now, safe_failure, loads
 from .processes import ACTUAL_HOME, close_pipes, inspect_tool, kill_group, require_tool, wait_exit
 from .protocol import add_usage
@@ -84,10 +83,12 @@ async def live_check(build_only: bool, subscriptions: Subscriptions, inherited: 
         await check_account(subscriptions, identifier)
         request = directory / (str(uuid.uuid4()) + '.json')
         write_json(request, {'subscriptionId': identifier, 'model': 'haiku', 'tools': 'all' if tools else 'none', **({'workingDirectory': str(directory)} if tools or chat else {}), **({'chatSessionId': chat} if chat else {}), 'history': history or [], 'input': {'role': 'user', 'text': prompt}, 'limits': {'totalSeconds': 60}})
-        child = await current_admission().spawn_helper_async(
-            ['run', '--request', str(request), '--state-dir', str(subscriptions.state.directory),
-             *(['--control'] if control or stop else [])],
-            entry='bin/entry.py', environment=env, cwd=directory, limit=4 * 1024 * 1024,
+        child = await asyncio.create_subprocess_exec(
+            sys.executable, '-ISB', str(Path(__file__).resolve().parents[2] / 'bin/entry.py'),
+            'run', '--request', str(request), '--state-dir', str(subscriptions.state.directory),
+            *(['--control'] if control or stop else []),
+            env=env, cwd=directory, start_new_session=True, limit=4 * 1024 * 1024,
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
         )
         assert child.stdin and child.stdout and child.stderr
         report['turnsAttempted'] += 1
