@@ -33,3 +33,20 @@ execution additionally requires the owner's request for that scope. Do not
 bypass a gate or call a reduced selection full qualification. Test-free static
 syntax, type and compilation checks remain available. Report checks not run.
 This policy supersedes older automatic testing and top-tier exceptions.
+
+## Builds
+
+Two kinds of Build exist. Use these words and no others.
+
+- A **Candidate** is a Build made for testing. A Candidate app shows an orange outline.
+- The **Installed Build**, also called the Installation, is the Build in use. Say "installed" or "current".
+
+"Build this candidate" means run `scripts/build` and run the result for testing. Leave the Installed Build as
+it is unless the owner says "build and install it". "Install this candidate" means run
+`scripts/install <candidate-folder>`, which makes the Candidate the Installed Build. The words "promote" and
+"stable Build" are retired.
+
+`scripts/build` packages committed source and prints the Candidate folder in
+`~/Builds/arbol-candidates/<component>/<build>/`. `scripts/install` moves it to
+`~/.arbol/installed/<component>/<build>/` and links the component's command in `~/.arbol/bin/`. A Build runs
+static checks and no tests.

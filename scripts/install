@@ -1,0 +1,5 @@
+#!/bin/sh
+# Install a Candidate as the Installed Build: scripts/install <candidate-folder>
+set -eu
+source=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+exec uv run --project "$source" --locked --group dev python "$source/scripts/candidate.py" install "$@"

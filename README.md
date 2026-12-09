@@ -24,7 +24,7 @@ Earlier published offline unit checks covered validated request and error bounda
 .venv/bin/python -I -B ../arbol/conformance/bin/arbol-conformance.py --driver ./bin/arbol-claude-driver
 ```
 
-Shared conformance and `arbol-builds` are external tools from the `arbol` repository. `arbol-builds` and the conformance suite are typed Python (SYL-165, SYL-166) and need no Node.js. They are not required to execute the Driver. Offline tests use temporary state and homes, synthetic credentials, and loopback listeners; they submit no live inference request.
+Shared conformance is an external tool from the `arbol` repository. It is typed Python (SYL-166) and needs no Node.js. It is not required to execute the Driver. Offline tests use temporary state and homes, synthetic credentials, and loopback listeners; they submit no live inference request.
 
 ## Commands and state
 
@@ -58,12 +58,12 @@ Stop controls, signals, control-input EOF and a broken output pipe initiate canc
 `arbol-build.json` packages the exact CPython `3.14.8` standalone distribution pinned by URL and SHA-256. A Build contains its executable, private interpreter and standard library, Python source, tests and recorded fixtures. It runs from an arbitrary folder using an ordinary PATH, without a checkout, system Python, uv, Node, npm, dependency download or virtual environment. Claude itself remains an external vendor tool. `package-manifest.json` records the runtime archive identity and file integrity.
 
 ```sh
-arbol-builds build arbol-claude-driver
-arbol-builds list arbol-claude-driver
+scripts/build                       # prints the Candidate folder
+scripts/install <candidate-folder>  # makes it the Installed Build
 arbol-claude-driver info
 ```
 
-`arbol-builds promote` installs a Build and writes `~/.arbol/bin/arbol-claude-driver`, which starts that Build directly. Stable Builds live under `~/.arbol/builds/arbol-stable/arbol-claude-driver/`. The archived development runner and shared conformance also contain older test-profile and login-flow cases. Review [TESTS.md](TESTS.md) for the test scope.
+`scripts/build` packages committed source as a Candidate in `~/Builds/arbol-candidates/arbol-claude-driver/<build>/`. `scripts/install` moves it to `~/.arbol/installed/arbol-claude-driver/<build>/` and links `~/.arbol/bin/arbol-claude-driver` to its entry. A Build runs no tests. The archived development runner and shared conformance also contain older test-profile and login-flow cases. Review [TESTS.md](TESTS.md) for the test scope.
 
 `scripts/package_build.py --candidate /absolute/empty/folder` packages committed source and the pinned runtime into `driver-payload` for review. `scripts/verify_build.py --candidate <folder> --arbol-repo <arbol-repo> --output <evidence.json>` rehearses relocation, default/named launchers, failed-check retention and withdrawal with synthetic registry checks and zero vendor prompts.
 
