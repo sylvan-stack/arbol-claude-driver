@@ -93,7 +93,7 @@
       "status": "available",
       "line_before": 81,
       "end_before": 88,
-      "reason": "Runs the ordinary single-message live Build check through the admitted candidate and existing native anthropic Subscription. Requires ABR-38 registered gate wiring.",
+      "reason": "Runs the ordinary single-message live Build check through the candidate and existing native anthropic Subscription.",
       "review": "individually-reviewed-higher-bar",
       "line": 79,
       "file_sha256": "a2a67d43245126b7c85e8755afa3501b8feb744806d6cb57070d84ba5bba71e6",
@@ -152,7 +152,7 @@
       "reason": "Reports the installed Claude version and positive native status from the existing Subscription without launching a Chat Session or running inference.",
       "review": "individually-reviewed-higher-bar",
       "line": 27,
-      "file_sha256": "6c132a381d3d0dbbe759672f3a86fbedb2f143079e4a00c20511134a61874674",
+      "file_sha256": "d01f3486ec5fd3fe816ba389f7e7445b3ac510a95ed0949b79aa549a44fec869",
       "previous_id": "src/arbol_claude_driver/dev.py::probe",
       "previous_file": "src/arbol_claude_driver/dev.py",
       "previous_line": 27,
@@ -179,17 +179,17 @@
       "status": "available",
       "line_before": 176,
       "end_before": 261,
-      "reason": "Runs the real native Claude Subscription under the admitted candidate. The Build selects one Haiku request and observes completion and usage. Extended checks require their explicit scope.",
+      "reason": "Runs the real native Claude Subscription with the candidate. The Build selects one Haiku request and observes completion and usage. Extended checks require their explicit scope.",
       "review": "individually-reviewed-higher-bar",
       "line": 70,
-      "file_sha256": "6c132a381d3d0dbbe759672f3a86fbedb2f143079e4a00c20511134a61874674",
+      "file_sha256": "d01f3486ec5fd3fe816ba389f7e7445b3ac510a95ed0949b79aa549a44fec869",
       "previous_id": "src/arbol_claude_driver/dev.py::live_check",
       "previous_file": "src/arbol_claude_driver/dev.py",
       "previous_line": 167,
       "layout_revision": "2bd4e7404271629cbd084b37e71cf874f1afaa4b",
       "support_file": "src/arbol_claude_driver/dev.py",
       "archive_block_id": "src/arbol_claude_driver/dev.py::live_check",
-      "description": "Verify the admitted inference path, completion and usage.",
+      "description": "Verify the inference path, completion and usage.",
       "assertion_examples": [
         "child.stdin and child.stdout and child.stderr"
       ],
@@ -1333,6 +1333,6 @@
     "beat": "ABR-62",
     "constraint": "OG-5",
     "authentication_evidence": "Existing real native anthropic Subscription only. No login fixtures.",
-    "build_gate": "Original unit, contract and live commands. ABR-38 owns sealed runner admission and execution."
+    "build_gate": "Original unit, contract and live commands."
   }
 }

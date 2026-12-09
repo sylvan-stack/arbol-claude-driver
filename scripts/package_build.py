@@ -15,12 +15,9 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from driver_payload import canonical, emit, freeze, publish  # noqa: E402
+from driver_payload import canonical, freeze, publish  # noqa: E402
 from build_support import COMPONENT, ENTRY, ROOT, build_folder, digest, metadata, source_provenance, target, committed_source  # noqa: E402
 
-
-# Exact reserved entries; ABR-38 owns body admission before executable use.
-HELPERS = ['bin/entry.py', 'bin/metadata-helper.py', 'scripts/check_build.py', 'tests/identity_actor.py']
 
 
 def archive(distribution: dict[str, Any]) -> Path:
@@ -71,8 +68,7 @@ def package(candidate: str | None) -> Path:
         with tarfile.open(compressed, 'r:gz') as bundle:
             bundle.extractall(runtime, filter='data')
         interpreter = runtime / 'python/bin/python3.14'
-        # The only executable packaging observation is the pinned interpreter's
-        # stdlib version. No Driver/helper, admission, gate or provider runs.
+        # The only program packaging starts is the pinned interpreter, to read its version.
         probe = subprocess.run([str(interpreter), '-ISB', '-c', 'import sys;print(".".join(map(str,sys.version_info[:3])))'],
                                check=True, capture_output=True, text=True, cwd=payload)
         if probe.stdout.strip() != pin['version']:
@@ -114,13 +110,8 @@ def package(candidate: str | None) -> Path:
         publish(payload / 'package-manifest.json', canonical(manifest))
     if source_provenance() != provenance:
         raise ValueError('Source changed during packaging; the failed candidate is preserved.')
-    # All data/provenance bytes settle before M/D. Read-only descendants also
-    # prevent old gate interpreter flags from adding caches into the M tree.
+    # Read-only descendants keep interpreter caches out of the packaged tree.
     freeze(payload)
-    roots = ['runtime/python/lib/python3.14', 'runtime/python/lib/python3.14/lib-dynload', 'src']
-    declaration = emit(payload, component=COMPONENT, build=number, commit=str(provenance['commit']), tree=str(provenance['tree']),
-                       interpreter='runtime/python/bin/python3.14', entry='bin/entry.py',
-                       helpers=HELPERS, import_roots=roots)
     aliases = ('runtime', 'src', 'tests', 'test', 'scripts', 'bin', 'package.json', 'pyproject.toml',
                '.python-version', 'uv.lock', 'README.md', 'package-manifest.json')
     for name in aliases:
@@ -128,13 +119,6 @@ def package(candidate: str | None) -> Path:
         if os.path.lexists(path):
             raise ValueError('Refusing to replace an existing compatibility path.')
         path.symlink_to('driver-payload/' + name, target_is_directory=(payload / name).is_dir())
-    if number is None:
-        publish(folder / 'driver-payload-inputs.json', canonical({
-            'version': 1, 'kind': 'driver-static-input', 'registeredBuildRequired': True,
-            'source': {'commit': provenance['commit'], 'tree': provenance['tree']},
-            'runtime': manifest['python'], 'payloadManifestSha256': declaration['payloadManifestSha256'],
-            'declarationInputs': {key: value for key, value in declaration.items() if key not in ('version', 'kind')},
-            'compatibilityPaths': {name: 'driver-payload/' + name for name in aliases}}))
     return folder
 
 
@@ -147,7 +131,7 @@ def main() -> int:
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         print(f"Cannot package {COMPONENT}: {error}", file=sys.stderr)
         return 1
-    print(f"Packaged {COMPONENT} inputs in {folder}; no acceptance issued")
+    print(f"Packaged {COMPONENT} in {folder}")
     return 0
 
 

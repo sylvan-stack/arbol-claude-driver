@@ -11,15 +11,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import Any, ClassVar
 
 from .core import Failure, compact, epoch, fixed_wait, now, valid_date, loads
 from .models import ProcessOwner
 from .identity import IdentityState, ensure_directory
 from .identity_protocol import sync_directory
-
-if TYPE_CHECKING:
-    from .admission import Admission
 
 
 def private_directory(path: Path) -> None:
@@ -135,12 +132,10 @@ class State:
         self.directory = Path(os.path.abspath(directory))
         self.identity: IdentityState | None = None
 
-    def initialize(self, admission: Admission | None = None) -> None:
+    def initialize(self) -> None:
         if self.identity is not None:
             self.identity.check()
             return
-        if admission is not None:
-            admission._lease_current()
         self.identity = IdentityState.open(self.directory)
         self._open.add(self)
 
@@ -230,7 +225,7 @@ class State:
             if self.identity is not None:
                 self.identity.check()
                 if not allow_pending and self.identity.read_pending(identifier) is not None:
-                    raise Failure('internal', 'Subscription identity settlement requires recovery under exclusive maintenance.')
+                    raise Failure('internal', 'Subscription identity settlement is unfinished.')
             yield
         finally:
             if acquired:

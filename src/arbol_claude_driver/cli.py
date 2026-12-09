@@ -63,8 +63,6 @@ async def main(args: list[str]) -> int:
     transport: asyncio.ReadTransport | None = None
     try:
         command = parse_arguments(args)
-        if command.name.startswith('state '):
-            raise Failure('unsupported', 'State maintenance is not available in this Driver.')
         if command.name in {'run', 'dev stand-in'}:
             reader, transport = await input_stream()
         if command.name == 'dev stand-in':
