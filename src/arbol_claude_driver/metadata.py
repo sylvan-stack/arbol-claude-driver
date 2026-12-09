@@ -1,7 +1,6 @@
-"""Admitted metadata broker; vendor callbacks can only notify its fixed target.
+"""Metadata broker of one run; vendor callbacks can only notify its fixed target.
 
-No callback receives a component lease, maintenance authority or a state path.
-The exact helper owns a fresh independent admission lease and local guard.
+No callback receives a state path. The helper process owns its own state guard.
 """
 from __future__ import annotations
 
@@ -10,11 +9,12 @@ import os
 import signal
 import socket
 import struct
+import sys
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
-from .admission import Admission, current_admission, descriptor_number
 from .core import Failure, Record
 from .identity import canonical_id, private_file
 from .identity_protocol import LIMIT, MANIFEST_LIMIT, canonical, decode, physical, token, valid_token
@@ -70,24 +70,16 @@ class Broker:
 
     @classmethod
     async def start(cls, state: State, identifier: str, reservation: Record) -> Broker:
-        admission = current_admission()
-        ticket = admission.prepare_helper('bin/metadata-helper.py')
+        helper_path = Path(__file__).resolve().parents[2] / 'bin/metadata-helper.py'
         parent, child_channel = socket.socketpair()
         parent.setblocking(False)
         child: asyncio.subprocess.Process | None = None
         try:
             child = await asyncio.create_subprocess_exec(
-                *ticket.prefix, '--channel-fd', str(child_channel.fileno()),
-                env=ticket.environment(dict(os.environ)), pass_fds=(*ticket.pass_fds, child_channel.fileno()),
+                sys.executable, '-ISB', str(helper_path), '--channel-fd', str(child_channel.fileno()),
+                env=dict(os.environ), pass_fds=(child_channel.fileno(),),
                 stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
             child_channel.close()
-            handshake = asyncio.create_task(asyncio.to_thread(ticket.acknowledge, child.pid))
-            try:
-                await asyncio.shield(handshake)
-            except BaseException:
-                # Cancellation cannot abandon a registry-writing worker thread.
-                await handshake
-                raise
             keys = ('runId', 'subscriptionId', 'owner', 'startedAt', 'identity')
             reservation = {key: reservation[key] for key in keys if key in reservation}
             await _send(parent, {'mode': 'run', 'stateDirectory': str(state.directory),
@@ -108,8 +100,6 @@ class Broker:
                     child.kill()
                     await child.wait()
             raise
-        finally:
-            ticket.child_socket.close()
 
     def notification_code(self, kind: str) -> str:
         if kind not in ('tool', 'shell'):
@@ -230,7 +220,7 @@ class Target:
                 self.tasks.discard(task)
 
 
-async def helper(admission: Admission, descriptor: int) -> None:
+async def helper(descriptor: int) -> None:
     channel = socket.socket(fileno=descriptor)
     channel.setblocking(False)
     os.set_inheritable(descriptor, False)
@@ -253,11 +243,11 @@ async def helper(admission: Admission, descriptor: int) -> None:
         parse_owner(reservation.get('owner'))
         directory = physical(config['stateDirectory'])
         state = State(directory)
-        state.initialize(admission)
+        state.initialize()
         target = Target(state, identifier, reservation)
         async with state.lock(identifier, allow_pending=True):
             if not target.owns():
-                raise Failure('in_use', 'Metadata helper target is no longer admitted.')
+                raise Failure('in_use', 'Metadata helper target no longer owns its run.')
         server = await asyncio.start_server(target.client, host='127.0.0.1', port=0, limit=LIMIT + 4, backlog=16)
         port = server.sockets[0].getsockname()[1]
         await _send(channel, {'type': 'ready', 'port': port, 'nonce': target.nonce})
@@ -283,12 +273,12 @@ async def helper(admission: Admission, descriptor: int) -> None:
             state.close()
 
 
-def helper_entry(admission: Admission, arguments: list[str]) -> None:
-    if len(arguments) != 2 or arguments[0] != '--channel-fd':
+def helper_entry(arguments: list[str]) -> None:
+    if len(arguments) != 2 or arguments[0] != '--channel-fd' or not arguments[1].isascii() or not arguments[1].isdigit():
         raise Failure('invalid_input', 'The metadata helper requires its private channel.')
-    descriptor = descriptor_number(arguments[1])
-    # Shutdown is controlled by the admitted parent channel. A forced kill
-    # deliberately leaves unresolved durable custody rather than a false ACK.
+    descriptor = int(arguments[1])
+    # Shutdown is controlled by the parent channel. A forced kill leaves the
+    # run record unsettled; it is never acknowledged as finished.
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
-    asyncio.run(helper(admission, descriptor))
+    asyncio.run(helper(descriptor))

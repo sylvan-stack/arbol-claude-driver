@@ -139,10 +139,9 @@ class State:
         if self.identity is not None:
             self.identity.check()
             return
-        qualified = admission is not None and not admission.closed
         if admission is not None:
             admission._lease_current()
-        self.identity = IdentityState.open(self.directory, qualified=qualified)
+        self.identity = IdentityState.open(self.directory)
         self._open.add(self)
 
     def close(self) -> None:
@@ -153,7 +152,7 @@ class State:
     @classmethod
     def close_all(cls) -> None:
         # The CLI calls this only after asyncio.run has drained all state tasks
-        # and completed final output, before closing component admission.
+        # and completed final output.
         for state in tuple(cls._open):
             state.close()
 
